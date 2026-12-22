@@ -42,7 +42,7 @@ export default function rateLimit(pi: ExtensionAPI) {
     const original = globalThis.fetch;
     const waiting = new Set<symbol>();
     const updateStatus = () => ctx.ui.setStatus("request-limiter",
-      `Limit: ${limits.requestsPerMinute}/min, ${limits.requestsPerHour}/hour${waiting.size ? `; waiting: ${waiting.size}` : ""}`);
+      `Limit: ${limits.requestsPerMinute}/min, ${limits.requestsPerHalfHour}/30min${waiting.size ? `; waiting: ${waiting.size}` : ""}`);
     const wrapped: typeof fetch = async (input, init) => {
       if (shutdown.signal.aborted || !providerRequest(input, init, ctx.modelRegistry.getAll().map((model) => model.baseUrl))) {
         return original(input, init);

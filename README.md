@@ -1,6 +1,6 @@
 # pi-request-limiter
 
-A Pi extension that queues provider HTTP requests when either rolling limit is full. The defaults are 24 requests in any minute and 1,000 requests in any hour.
+A Pi extension that queues provider HTTP requests when either rolling limit is full. The defaults are 24 requests in any minute and 500 requests in any 30 minutes.
 
 Requests can burst until a limit is full. Each HTTP attempt consumes one slot, including failed attempts and retries. The next request waits until both windows have room. Pi shows the number of waiting requests in its status line. Cancelling a request also cancels its quota wait.
 
@@ -39,7 +39,7 @@ The defaults work without a config file. To change them, create `~/.pi/agent/rat
 ```json
 {
   "requestsPerMinute": 24,
-  "requestsPerHour": 1000
+  "requestsPerHalfHour": 500
 }
 ```
 
@@ -61,6 +61,6 @@ pnpm check
 pnpm test
 ```
 
-Tests cover rolling windows, hourly exhaustion, restart persistence, cancellation, and concurrent processes. An integration test runs Pi against a local HTTP provider and verifies a delayed internal retry, a real file-read tool call, and the following model request. It uses no external API or credentials and removes its temporary files and server.
+Tests cover rolling windows, half-hour exhaustion, restart persistence, cancellation, and concurrent processes. An integration test runs Pi against a local HTTP provider and verifies a delayed internal retry, a real file-read tool call, and the following model request. It uses no external API or credentials and removes its temporary files and server.
 
 Pi reference: [extension lifecycle](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md).

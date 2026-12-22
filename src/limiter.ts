@@ -1,20 +1,20 @@
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 
-export type Limits = { requestsPerMinute: number; requestsPerHour: number };
-export const defaults: Limits = { requestsPerMinute: 24, requestsPerHour: 1000 };
+export type Limits = { requestsPerMinute: number; requestsPerHalfHour: number };
+export const defaults: Limits = { requestsPerMinute: 24, requestsPerHalfHour: 500 };
 
 export function parseLimits(value: unknown): Limits {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Rate limit config must be a JSON object.");
   }
   const minute = "requestsPerMinute" in value ? value.requestsPerMinute : defaults.requestsPerMinute;
-  const hour = "requestsPerHour" in value ? value.requestsPerHour : defaults.requestsPerHour;
+  const halfHour = "requestsPerHalfHour" in value ? value.requestsPerHalfHour : defaults.requestsPerHalfHour;
   if (typeof minute !== "number" || !Number.isSafeInteger(minute) || minute < 1 ||
-      typeof hour !== "number" || !Number.isSafeInteger(hour) || hour < 1) {
-    throw new Error("requestsPerMinute and requestsPerHour must be positive safe integers.");
+      typeof halfHour !== "number" || !Number.isSafeInteger(halfHour) || halfHour < 1) {
+    throw new Error("requestsPerMinute and requestsPerHalfHour must be positive safe integers.");
   }
-  return { requestsPerMinute: minute, requestsPerHour: hour };
+  return { requestsPerMinute: minute, requestsPerHalfHour: halfHour };
 }
 
 export class RequestLimiter {
@@ -36,7 +36,7 @@ export class RequestLimiter {
   tryAcquire(now = Date.now()): number {
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      this.db.prepare("DELETE FROM requests WHERE at <= ?").run(now - 3_600_000);
+      this.db.prepare("DELETE FROM requests WHERE at <= ?").run(now - 1_800_000);
       const times = this.db.prepare("SELECT at FROM requests ORDER BY at").all().map((row) => {
         if (typeof row.at !== "number" || !Number.isSafeInteger(row.at)) {
           throw new Error("Invalid timestamp in rate limit database.");
@@ -46,7 +46,7 @@ export class RequestLimiter {
       let delay = 0;
       for (const [window, limit] of [
         [60_000, this.limits.requestsPerMinute],
-        [3_600_000, this.limits.requestsPerHour],
+        [1_800_000, this.limits.requestsPerHalfHour],
       ]) {
         const recent = times.filter((at) => at > now - window);
         const expires = recent[recent.length - limit];

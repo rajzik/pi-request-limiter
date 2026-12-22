@@ -21,28 +21,28 @@ test("permits 24 requests, delays the 25th, then releases only expired slots", (
   assert.equal(limiter.tryAcquire(160_000), 1);
 });
 
-test("enforces the hourly cap independently and remembers quota after restart", (t) => {
+test("enforces the half-hour cap independently and remembers quota after restart", (t) => {
   const file = database(t);
   let limiter = new RequestLimiter(file, defaults);
-  for (let i = 0; i < 1000; i++) assert.equal(limiter.tryAcquire(i * 3000), 0);
+  for (let i = 0; i < 500; i++) assert.equal(limiter.tryAcquire(i * 3000), 0);
   limiter.close();
   limiter = new RequestLimiter(file, defaults);
   t.after(() => limiter.close());
-  assert.equal(limiter.tryAcquire(3_000_000), 600_000);
-  assert.equal(limiter.tryAcquire(3_600_000), 0);
-  assert.equal(limiter.tryAcquire(3_600_000), 3000);
+  assert.equal(limiter.tryAcquire(1_500_000), 300_000);
+  assert.equal(limiter.tryAcquire(1_800_000), 0);
+  assert.equal(limiter.tryAcquire(1_800_000), 3000);
 });
 
 test("chooses the later window when both caps are full", (t) => {
-  const limiter = new RequestLimiter(database(t), { requestsPerMinute: 2, requestsPerHour: 2 });
+  const limiter = new RequestLimiter(database(t), { requestsPerMinute: 2, requestsPerHalfHour: 2 });
   t.after(() => limiter.close());
   assert.equal(limiter.tryAcquire(0), 0);
   assert.equal(limiter.tryAcquire(10), 0);
-  assert.equal(limiter.tryAcquire(100), 3_599_900);
+  assert.equal(limiter.tryAcquire(100), 1_799_900);
 });
 
 test("waits until a slot expires and cancels a pending request without reserving it", async (t) => {
-  const limiter = new RequestLimiter(database(t), { requestsPerMinute: 1, requestsPerHour: 1000 });
+  const limiter = new RequestLimiter(database(t), { requestsPerMinute: 1, requestsPerHalfHour: 1000 });
   t.after(() => limiter.close());
   limiter.tryAcquire(Date.now() - 59_920);
   const start = Date.now();
@@ -78,8 +78,8 @@ test("independent processes share one atomic burst allowance", async (t) => {
 
 test("rejects invalid custom limits", () => {
   assert.deepEqual(parseLimits({}), defaults);
-  assert.deepEqual(parseLimits({ requestsPerMinute: 10, requestsPerHour: 500 }), { requestsPerMinute: 10, requestsPerHour: 500 });
-  for (const value of [null, [], 24, { requestsPerMinute: 0 }, { requestsPerHour: 1.5 }, { requestsPerMinute: "24" }]) {
+  assert.deepEqual(parseLimits({ requestsPerMinute: 10, requestsPerHalfHour: 500 }), { requestsPerMinute: 10, requestsPerHalfHour: 500 });
+  for (const value of [null, [], 24, { requestsPerMinute: 0 }, { requestsPerHalfHour: 1.5 }, { requestsPerMinute: "24" }]) {
     assert.throws(() => parseLimits(value));
   }
 });
