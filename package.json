@@ -1,7 +1,7 @@
 {
   "name": "pi-request-limiter",
   "version": "0.1.0",
-  "description": "Shared rolling minute and hourly HTTP request limits for Pi providers",
+  "description": "Shared rolling minute and half-hour HTTP request limits for Pi providers",
   "repository": {
     "type": "git",
     "url": "https://github.com/rajzik/pi-request-limiter.git"

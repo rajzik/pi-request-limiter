@@ -50,7 +50,7 @@ test("real Pi delays a provider retry and counts the request after a tool call",
       compaction: { enabled: false }, retry: { enabled: false, provider: { maxRetries: 1 } },
     }));
     writeFileSync(join(dir, "fixture.txt"), "TOOL_RESULT_OK");
-    writeFileSync(join(dir, "rate-limit.json"), JSON.stringify({ requestsPerMinute: 3, requestsPerHour: 5 }));
+    writeFileSync(join(dir, "rate-limit.json"), JSON.stringify({ requestsPerMinute: 3, requestsPerHalfHour: 5 }));
     child = spawn(process.execPath, [cli, "--print", "--no-session", "--no-extensions", "-e", extension,
       "--no-skills", "--no-prompt-templates", "--no-themes", "--tools", "read",
       "--provider", "fixture", "--model", "fixture", "Read the fixture, then finish."], {
